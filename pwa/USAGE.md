@@ -20,17 +20,17 @@
 
 ## 가장 간단한 방법 — 라우터에서 직접 실행 (PC 불필요, 권장)
 
-전용 웹서버 `bandweb`를 라우터에서 실행하면 PC 없이 폰/PC 브라우저로
-라우터에 직접 접속해서 쓸 수 있습니다. PWA 파일이 bandweb 바이너리 안에
-내장되어 있어서, 라우터에 올릴 파일은 `bandctl`과 `bandweb` 두 개뿐입니다.
+전용 웹서버 `ctl-web`를 라우터에서 실행하면 PC 없이 폰/PC 브라우저로
+라우터에 직접 접속해서 쓸 수 있습니다. PWA 파일이 ctl-web 바이너리 안에
+내장되어 있어서, 라우터에 올릴 파일은 `bandctl`과 `ctl-web` 두 개뿐입니다.
 
 ```sh
 # PC에서 한 번만: 라우터에 올리고 두 서버 켜기
-adb push bandctl-arm /tmp/bandctl
-adb push bandweb-arm /tmp/bandweb
-adb shell chmod +x /tmp/bandctl /tmp/bandweb
-adb shell "/tmp/bandctl serve --port 8899 > /tmp/bandctl.log 2>&1 &"
-adb shell "/tmp/bandweb --port 8080 > /tmp/bandweb.log 2>&1 &"
+adb push bandctl-arm /data/tools/bandctl
+adb push ctl-web-arm /data/tools/ctl-web
+adb shell chmod +x /data/tools/bandctl /data/tools/ctl-web
+adb shell "mkdir -p /data/tools/logs; /data/tools/bandctl serve --port 8899 --state /data/tools/bandctl-orig.state > /data/tools/logs/bandctl.log 2>&1 &"
+adb shell "/data/tools/ctl-web --port 8080 > /data/tools/logs/ctl-web.log 2>&1 &"
 ```
 
 그다음 폰/PC 브라우저에서 **`http://<라우터IP>:8080/`** 접속 →
@@ -38,14 +38,15 @@ adb shell "/tmp/bandweb --port 8080 > /tmp/bandweb.log 2>&1 &"
 (대상이 라우터 자신으로 고정). 이후 밴드 선택·적용·복구는 아래
 4~6단계와 같습니다.
 
-- 실행이 안 되면 `bandweb-arm-softfloat` / `bandctl-arm-softfloat`를 쓰세요.
-- 기본 웹 UI(GoAhead 등)가 80번 포트를 쓰고 있어서 bandweb 기본값은
+- 실행이 안 되면 `ctl-web-arm-softfloat` / `bandctl-arm-softfloat`를 쓰세요.
+- 기본 웹 UI(GoAhead 등)가 80번 포트를 쓰고 있어서 ctl-web 기본값은
   8080입니다. 80이 비어 있으면 `--port 80`도 가능합니다.
 - 토큰을 쓰려면 bandctl 쪽에 `--token`을 거세요. PWA에서 같은 토큰을
   입력하면 됩니다.
-- 라우터 재부팅 시 `/tmp`의 파일과 서버가 사라집니다. 영구 설치는
-  펌웨어의 init 스크립트/자동실행 위치에 넣어야 하며, 위치는 펌웨어마다
-  다릅니다.
+- 파일과 로그는 `/data/tools/`에 있어 재부팅해도 남습니다. 다만 서버
+  자동실행은 아직 없어서, 재부팅 후에는 두 서버를 다시 켜야 합니다
+  (install-router.sh 재실행). 자동실행은 펌웨어의 init 스크립트 위치를
+  확인한 뒤 넣을 수 있습니다.
 - LAN IP(http) 접속이라 PWA "설치"와 오프라인 캐시는 브라우저 정책상
   제한될 수 있습니다. 홈 화면 바로가기는 만들 수 있고, 제어 기능은
   그대로 동작합니다.
@@ -55,10 +56,10 @@ adb shell "/tmp/bandweb --port 8080 > /tmp/bandweb.log 2>&1 &"
 정적 파일만으로는 안 됩니다. 브라우저가 raw TCP 8899에 직접 연결할 수
 없어서, WebSocket/HTTP를 TCP로 중계하는 프로그램이 반드시 필요합니다.
 GoAhead CGI로 중계 프로그램을 붙이는 방법도 있지만 펌웨어의 CGI 설정에
-의존합니다. bandweb는 그 중계와 PWA 서빙을 한 바이너리로 처리하고,
+의존합니다. ctl-web는 그 중계와 PWA 서빙을 한 바이너리로 처리하고,
 기존 GoAhead 관리 페이지(80번)는 건드리지 않습니다.
 
-아래 1~3단계는 PC에서 bridge.js를 쓰는 방법입니다. 라우터에 bandweb를
+아래 1~3단계는 PC에서 bridge.js를 쓰는 방법입니다. 라우터에 ctl-web를
 올릴 수 없을 때의 대안으로 보세요.
 
 ## 1. 준비물 (PC bridge 방식)
@@ -85,13 +86,13 @@ PC 터미널에서 (repo 루트 폴더 기준):
 
 ```sh
 # 1) 라우터에 파일 올리기
-adb push bandctl-arm /tmp/bandctl
-adb shell chmod +x /tmp/bandctl
+adb push bandctl-arm /data/tools/bandctl
+adb shell chmod +x /data/tools/bandctl
 
 # 2) QMI 채널이 잡히는지 먼저 확인 (중요)
-adb shell /tmp/bandctl probe
-adb shell /tmp/bandctl get
-adb shell /tmp/bandctl status
+adb shell /data/tools/bandctl probe
+adb shell /data/tools/bandctl get
+adb shell /data/tools/bandctl status
 ```
 
 - `probe`에서 어떤 `/dev/...`가 "QMI OK"로 나오는지 확인하세요.
@@ -101,10 +102,10 @@ adb shell /tmp/bandctl status
 
 ```sh
 # 3) TCP 서버를 백그라운드로 켜기
-adb shell "/tmp/bandctl serve --port 8899 > /tmp/bandctl.log 2>&1 &"
+adb shell "mkdir -p /data/tools/logs; /data/tools/bandctl serve --port 8899 --state /data/tools/bandctl-orig.state > /data/tools/logs/bandctl.log 2>&1 &"
 
 # 4) 켜졌는지 확인
-adb shell "cat /tmp/bandctl.log"
+adb shell "cat /data/tools/logs/bandctl.log"
 ```
 
 로그에 `serving on ...:8899` 같은 줄이 있으면 준비 완료입니다.
@@ -112,11 +113,11 @@ adb shell "cat /tmp/bandctl.log"
 입력해야 합니다.
 
 ```sh
-adb shell "/tmp/bandctl serve --port 8899 --token 원하는토큰 > /tmp/bandctl.log 2>&1 &"
+adb shell "/data/tools/bandctl serve --port 8899 --token 원하는토큰 --state /data/tools/bandctl-orig.state > /data/tools/logs/bandctl.log 2>&1 &"
 ```
 
-> 주의: 라우터를 재부팅하면 `/tmp/bandctl`과 서버가 사라집니다.
-> 다시 쓰려면 2단계를 반복하세요. (밴드 설정 자체는 아래 "재부팅 후에도
+> 주의: 파일은 `/data/tools/`에 남아 있지만, 라우터를 재부팅하면 서버는
+> 꺼진 상태가 됩니다. 다시 쓰려면 서버 켜기 명령을 다시 실행하세요. (밴드 설정 자체는 아래 "재부팅 후에도
 > 유지"를 켜지 않은 한 재부팅 시 원래대로 돌아갑니다.)
 
 선택 확인: PC에서 `nc <라우터IP> 8899`로 접속해 `STATUS`라고 치면
@@ -131,7 +132,7 @@ node bridge.js
 
 ```
 bandctl PWA bridge: http://127.0.0.1:8898/
-라우터에서는 먼저:  /tmp/bandctl serve --port 8899
+라우터에서는 먼저:  /data/tools/bandctl serve --port 8899
 ```
 
 이 터미널 창은 **켜 둔 채로** 두세요. 끄려면 Ctrl+C.
@@ -242,10 +243,10 @@ bandctl이 켜져 있을 때만 됩니다.
 
 | 증상 | 확인할 것 |
 |---|---|
-| "연결하지 못했습니다" | bridge.js가 켜져 있는지, 라우터에서 `bandctl serve`가 돌고 있는지(`adb shell cat /tmp/bandctl.log`), 라우터 IP/포트 8899가 맞는지, PC가 라우터 WiFi에 붙어 있는지 |
+| "연결하지 못했습니다" | bridge.js가 켜져 있는지, 라우터에서 `bandctl serve`가 돌고 있는지(`adb shell cat /data/tools/logs/bandctl.log`), 라우터 IP/포트 8899가 맞는지, PC가 라우터 WiFi에 붙어 있는지 |
 | 터미널에 `ERR bridge cannot connect to ...` | bridge는 떴지만 라우터 TCP 8899에 못 닿은 경우. 위와 동일하게 확인 |
 | `ERR authentication required` | 라우터에 `--token`이 걸려 있음. PWA 토큰 칸에 같은 토큰 입력 후 다시 연결 |
-| `ERR ... transport failure` | 모뎀이 QMI 응답을 안 함. `adb shell /tmp/bandctl probe`로 채널 확인. 펌웨어의 qmuxd가 채널을 잡고 있으면 다른 `smdcntlN`을 쓰거나 RF 테스트 중 qmuxd/데이터 스택을 멈춰야 할 수 있음 |
+| `ERR ... transport failure` | 모뎀이 QMI 응답을 안 함. `adb shell /data/tools/bandctl probe`로 채널 확인. 펌웨어의 qmuxd가 채널을 잡고 있으면 다른 `smdcntlN`을 쓰거나 RF 테스트 중 qmuxd/데이터 스택을 멈춰야 할 수 있음 |
 | `ERR ... qmi-error=...` | 모뎀이 거부함. 지원하지 않는 밴드일 가능성이 큼. 허용 밴드 카드와 터미널 원문 확인 |
 | 적용했는데 허용 밴드가 다르게 보임 | 펌웨어가 지원 안 하는 밴드를 조용히 제외한 경우. **밴드 설정 읽기**로 실제 적용값 확인 |
 | 적용 후 "등록 안 됨" | 그 밴드에 커버리지 없음. 복구 버튼 사용 (6번) |

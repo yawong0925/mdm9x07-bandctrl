@@ -18,14 +18,14 @@
 
 ## 실행 방법 A — 라우터에서 직접 (PC 불필요, 권장)
 
-전용 웹서버 `bandweb`(PWA 내장 단일 바이너리)를 라우터에서 실행합니다.
+전용 웹서버 `ctl-web`(PWA 내장 단일 바이너리)를 라우터에서 실행합니다.
 
 ```sh
-adb push bandctl-arm /tmp/bandctl
-adb push bandweb-arm /tmp/bandweb
-adb shell chmod +x /tmp/bandctl /tmp/bandweb
-adb shell "/tmp/bandctl serve --port 8899 > /tmp/bandctl.log 2>&1 &"
-adb shell "/tmp/bandweb --port 8080 > /tmp/bandweb.log 2>&1 &"
+adb push bandctl-arm /data/tools/bandctl
+adb push ctl-web-arm /data/tools/ctl-web
+adb shell chmod +x /data/tools/bandctl /data/tools/ctl-web
+adb shell "mkdir -p /data/tools/logs; /data/tools/bandctl serve --port 8899 --state /data/tools/bandctl-orig.state > /data/tools/logs/bandctl.log 2>&1 &"
+adb shell "/data/tools/ctl-web --port 8080 > /data/tools/logs/ctl-web.log 2>&1 &"
 # 폰/PC 브라우저: http://<라우터IP>:8080/ → 연결하기
 ```
 
@@ -36,9 +36,9 @@ adb shell "/tmp/bandweb --port 8080 > /tmp/bandweb.log 2>&1 &"
 1. 라우터에서 bandctl 서버 실행:
 
    ```sh
-   adb push bandctl-arm /tmp/bandctl
-   adb shell chmod +x /tmp/bandctl
-   adb shell "/tmp/bandctl serve --port 8899 > /tmp/bandctl.log 2>&1 &"
+   adb push bandctl-arm /data/tools/bandctl
+   adb shell chmod +x /data/tools/bandctl
+   adb shell "mkdir -p /data/tools/logs; /data/tools/bandctl serve --port 8899 --state /data/tools/bandctl-orig.state > /data/tools/logs/bandctl.log 2>&1 &"
    # 토큰을 쓰려면: serve --port 8899 --token <secret>
    ```
 

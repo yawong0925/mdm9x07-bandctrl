@@ -9,19 +9,19 @@ over a TCP port (WiFi/LAN) or the local CLI. Single static binary, libc only.
 ## Quick start (adb)
 
 ```sh
-adb push bandctl-arm /tmp/bandctl
-adb shell chmod +x /tmp/bandctl
-adb shell /tmp/bandctl probe            # find the QMI channel
-adb shell /tmp/bandctl get              # current band preference
-adb shell /tmp/bandctl status           # registration + active RF band
-adb shell /tmp/bandctl set lte 3        # lock to LTE Band 3 only + re-search
-adb shell /tmp/bandctl reset            # restore original settings
+adb push bandctl-arm /data/tools/bandctl
+adb shell chmod +x /data/tools/bandctl
+adb shell /data/tools/bandctl probe            # find the QMI channel
+adb shell /data/tools/bandctl get              # current band preference
+adb shell /data/tools/bandctl status           # registration + active RF band
+adb shell /data/tools/bandctl set lte 3        # lock to LTE Band 3 only + re-search
+adb shell /data/tools/bandctl reset            # restore original settings
 ```
 
 Run the TCP server on the router:
 
 ```sh
-adb shell "/tmp/bandctl serve --port 8899 > /tmp/bandctl.log 2>&1 &"
+adb shell "mkdir -p /data/tools/logs; /data/tools/bandctl serve --port 8899 --state /data/tools/bandctl-orig.state > /data/tools/logs/bandctl.log 2>&1 &"
 ```
 
 Then from any host on the WiFi/LAN:
@@ -66,21 +66,21 @@ the modem with buttons only: plain-language status cards on top, raw terminal
 (sent/received lines) at the bottom. Browsers cannot open raw TCP, so something
 must relay WebSocket ↔ TCP 8899. Two options:
 
-**On the router (no PC needed, recommended)** — `bandweb` is a dedicated
+**On the router (no PC needed, recommended)** — `ctl-web` is a dedicated
 single-binary web server with the PWA embedded; it serves the page and relays
 to bandctl on localhost:
 
 ```sh
-adb push bandctl-arm /tmp/bandctl
-adb push bandweb-arm /tmp/bandweb
-adb shell chmod +x /tmp/bandctl /tmp/bandweb
-adb shell "/tmp/bandctl serve --port 8899 > /tmp/bandctl.log 2>&1 &"
-adb shell "/tmp/bandweb --port 8080 > /tmp/bandweb.log 2>&1 &"
+adb push bandctl-arm /data/tools/bandctl
+adb push ctl-web-arm /data/tools/ctl-web
+adb shell chmod +x /data/tools/bandctl /data/tools/ctl-web
+adb shell "mkdir -p /data/tools/logs; /data/tools/bandctl serve --port 8899 --state /data/tools/bandctl-orig.state > /data/tools/logs/bandctl.log 2>&1 &"
+adb shell "/data/tools/ctl-web --port 8080 > /data/tools/logs/ctl-web.log 2>&1 &"
 # browser on the LAN: http://<router-ip>:8080/
 ```
 
 Dropping the static files on the stock GoAhead server alone is not enough
-(no TCP relay); bandweb leaves the stock UI on port 80 untouched.
+(no TCP relay); ctl-web leaves the stock UI on port 80 untouched.
 
 **On a PC** — the dependency-free Node bridge serves the page and relays:
 
@@ -107,7 +107,7 @@ See `pwa/USAGE.md` for the full step-by-step guide and security notes.
   A full modem reset is *not* needed for band changes; `MODEM RESET`
   (DMS Set Operating Mode = reset) is available if you want one.
 - Before the first SET, the original preference is saved to
-  `/tmp/bandctl-orig.state` (`--state FILE` to change); `RESET` restores it.
+  `/data/tools/bandctl-orig.state` (`--state FILE` to change); `RESET` restores it.
 
 ## Notes / troubleshooting
 

@@ -1,21 +1,22 @@
 /*
- * bandweb — router-resident web server for the bandctl PWA.
+ * ctl-web — router-resident web server for the bandctl PWA.
  *
  * Serves the embedded PWA (index.html/app.js/styles.css/...) over HTTP and
  * relays WebSocket <-> bandctl TCP (default 127.0.0.1:8899), so a phone or
  * PC browser on the LAN can control the modem with NO PC bridge:
  *
- *   adb push bandweb-arm /tmp/bandweb
- *   adb shell chmod +x /tmp/bandweb
- *   adb shell "/tmp/bandctl serve --port 8899 > /tmp/bandctl.log 2>&1 &"
- *   adb shell "/tmp/bandweb --port 8080 > /tmp/bandweb.log 2>&1 &"
+ *   adb push bandctl-arm /data/tools/bandctl
+ *   adb push ctl-web-arm /data/tools/ctl-web
+ *   adb shell chmod +x /data/tools/bandctl /data/tools/ctl-web
+ *   adb shell "mkdir -p /data/tools/logs; /data/tools/bandctl serve --port 8899 > /data/tools/logs/bandctl.log 2>&1 &"
+ *   adb shell "/data/tools/ctl-web --port 8080 > /data/tools/logs/ctl-web.log 2>&1 &"
  *   -> browser: http://<router-ip>:8080/
  *
  * Why not just drop the files on the router's GoAhead server? Static files
  * alone cannot talk to bandctl: browsers cannot open raw TCP sockets.
  * Something must relay WebSocket/HTTP to TCP 8899 — that is this program.
  * (GoAhead CGI could do it too, but depends on firmware CGI configuration;
- * bandweb is self-contained and does not touch the stock web UI on :80.)
+ * ctl-web is self-contained and does not touch the stock web UI on :80.)
  *
  * Security: anyone on the LAN who can reach this port can control the modem
  * unless bandctl runs with --token. Commands are restricted to the bandctl
@@ -300,7 +301,7 @@ static void relay(int ws_fd, int tcp_fd)
                     if (!command_allowed(line)) {
                         char err[600];
                         snprintf(err, sizeof(err),
-                                 "ERR bandweb blocked command not in bandctl spec: %s\n", line);
+                                 "ERR ctl-web blocked command not in bandctl spec: %s\n", line);
                         if (ws_send_text(ws_fd, err) < 0) return;
                         continue;
                     }
@@ -436,7 +437,7 @@ static void handle_client(int fd, const char *peer)
         if (tcp < 0) {
             char err[256];
             snprintf(err, sizeof(err),
-                     "ERR bandweb cannot connect to bandctl at %s:%d "
+                     "ERR ctl-web cannot connect to bandctl at %s:%d "
                      "(is 'bandctl serve --port %d' running?)\n",
                      g_target_host, g_target_port, g_target_port);
             ws_send_text(fd, err);
@@ -482,8 +483,8 @@ static void handle_client(int fd, const char *peer)
 static void usage(void)
 {
     fprintf(stderr,
-        "bandweb %s — PWA web server + WebSocket<->TCP relay for bandctl\n"
-        "usage: bandweb [--port 8080] [--bind 0.0.0.0]\n"
+        "ctl-web %s — PWA web server + WebSocket<->TCP relay for bandctl\n"
+        "usage: ctl-web [--port 8080] [--bind 0.0.0.0]\n"
         "               [--target-host 127.0.0.1] [--target-port 8899] [--daemon]\n"
         "then open http://<router-ip>:<port>/ in a browser on the LAN.\n",
         BANDWEB_VERSION);
@@ -527,7 +528,7 @@ int main(int argc, char **argv)
         return 1;
     }
     if (listen(srv, 16) < 0) { perror("listen"); return 1; }
-    log_msg("bandweb %s serving PWA on http://%s:%d/ relay -> bandctl %s:%d",
+    log_msg("ctl-web %s serving PWA on http://%s:%d/ relay -> bandctl %s:%d",
             BANDWEB_VERSION, g_bind, g_port, g_target_host, g_target_port);
 
     if (daemonize) {
