@@ -35,6 +35,7 @@ ko:{
   footer:"MDM9x07 bandctl PWA · 명령은 버튼으로만 보냅니다",
   badgeOff:"연결 안 됨", badgeOn:"연결됨", badgeBusy:"명령 실행 중…",
   summaryIdle:"아직 연결되지 않았습니다. 위에서 라우터 IP를 확인하고 연결하기를 눌러 주세요.",
+  routerMode:"라우터에서 직접 실행 중입니다 (PC 불필요). 연결하기를 눌러 주세요.",
   running:"실행 중입니다: {cmd}", connecting:"{target} 에 연결 중입니다…", needIp:"라우터 IP를 입력해 주세요.",
   timeoutSummary:"응답이 없어 연결을 끊었습니다. 라우터 상태를 확인하고 다시 연결해 주세요.",
   disconnectedSummary:"연결이 끊겼습니다. 다시 연결하려면 연결하기를 눌러 주세요.",
@@ -102,6 +103,7 @@ en:{
   footer:"MDM9x07 bandctl PWA · commands are sent by buttons only",
   badgeOff:"Not connected", badgeOn:"Connected", badgeBusy:"Running command…",
   summaryIdle:"Not connected yet. Check the router IP above and press Connect.",
+  routerMode:"Running directly on the router (no PC needed). Press Connect.",
   running:"Running: {cmd}", connecting:"Connecting to {target}…", needIp:"Please enter the router IP.",
   timeoutSummary:"No reply, so the connection was closed. Check the router and connect again.",
   disconnectedSummary:"Disconnected. Press Connect to reconnect.",
@@ -169,6 +171,7 @@ zh:{
   footer:"MDM9x07 bandctl PWA · 命令仅通过按钮发送",
   badgeOff:"未连接", badgeOn:"已连接", badgeBusy:"命令执行中…",
   summaryIdle:"尚未连接。请确认上方路由器 IP，然后点击连接。",
+  routerMode:"正在路由器上直接运行（无需 PC）。请点击连接。",
   running:"正在执行：{cmd}", connecting:"正在连接 {target}…", needIp:"请输入路由器 IP。",
   timeoutSummary:"无回复，已断开连接。请检查路由器后重新连接。",
   disconnectedSummary:"连接已断开。点击连接可重新连接。",
@@ -236,6 +239,7 @@ ja:{
   footer:"MDM9x07 bandctl PWA · コマンドはボタンでのみ送信します",
   badgeOff:"未接続", badgeOn:"接続済み", badgeBusy:"コマンド実行中…",
   summaryIdle:"まだ接続されていません。上のルーター IP を確認して接続するを押してください。",
+  routerMode:"ルーター上で直接実行中です（PC 不要）。接続するを押してください。",
   running:"実行中です：{cmd}", connecting:"{target} に接続中です…", needIp:"ルーター IP を入力してください。",
   timeoutSummary:"応答がないため接続を切りました。ルーターの状態を確認して再接続してください。",
   disconnectedSummary:"接続が切れました。再接続するには接続するを押してください。",
@@ -660,4 +664,13 @@ if("serviceWorker" in navigator && window.isSecureContext){
 loadSettings();
 applyLang(lang);
 termSys("termReady");
+/* 라우터 bandweb에서 서빙 중이면 대상은 라우터 자신으로 고정된다. */
+fetch("bandweb.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(info=>{
+  if(info && info.mode==="router"){
+    els.host.value=location.hostname;
+    els.port.value=String(info.targetPort||8899);
+    els.host.disabled=true; els.port.disabled=true;
+    setSummary("idle","routerMode");
+  }
+}).catch(()=>{});
 }

@@ -18,7 +18,50 @@
 - 명령은 한 줄에 하나씩 보내고, 응답은 `OK` 또는 `ERR ...` 줄로 끝납니다.
   PWA 아래쪽 터미널에서 이 원문을 그대로 볼 수 있습니다.
 
-## 1. 준비물
+## 가장 간단한 방법 — 라우터에서 직접 실행 (PC 불필요, 권장)
+
+전용 웹서버 `bandweb`를 라우터에서 실행하면 PC 없이 폰/PC 브라우저로
+라우터에 직접 접속해서 쓸 수 있습니다. PWA 파일이 bandweb 바이너리 안에
+내장되어 있어서, 라우터에 올릴 파일은 `bandctl`과 `bandweb` 두 개뿐입니다.
+
+```sh
+# PC에서 한 번만: 라우터에 올리고 두 서버 켜기
+adb push bandctl-arm /tmp/bandctl
+adb push bandweb-arm /tmp/bandweb
+adb shell chmod +x /tmp/bandctl /tmp/bandweb
+adb shell "/tmp/bandctl serve --port 8899 > /tmp/bandctl.log 2>&1 &"
+adb shell "/tmp/bandweb --port 8080 > /tmp/bandweb.log 2>&1 &"
+```
+
+그다음 폰/PC 브라우저에서 **`http://<라우터IP>:8080/`** 접속 →
+**연결하기** 클릭. 라우터 IP와 포트는 자동으로 채워지고 잠깁니다
+(대상이 라우터 자신으로 고정). 이후 밴드 선택·적용·복구는 아래
+4~6단계와 같습니다.
+
+- 실행이 안 되면 `bandweb-arm-softfloat` / `bandctl-arm-softfloat`를 쓰세요.
+- 기본 웹 UI(GoAhead 등)가 80번 포트를 쓰고 있어서 bandweb 기본값은
+  8080입니다. 80이 비어 있으면 `--port 80`도 가능합니다.
+- 토큰을 쓰려면 bandctl 쪽에 `--token`을 거세요. PWA에서 같은 토큰을
+  입력하면 됩니다.
+- 라우터 재부팅 시 `/tmp`의 파일과 서버가 사라집니다. 영구 설치는
+  펌웨어의 init 스크립트/자동실행 위치에 넣어야 하며, 위치는 펌웨어마다
+  다릅니다.
+- LAN IP(http) 접속이라 PWA "설치"와 오프라인 캐시는 브라우저 정책상
+  제한될 수 있습니다. 홈 화면 바로가기는 만들 수 있고, 제어 기능은
+  그대로 동작합니다.
+
+### GoAhead에 파일만 올리면 안 되나요?
+
+정적 파일만으로는 안 됩니다. 브라우저가 raw TCP 8899에 직접 연결할 수
+없어서, WebSocket/HTTP를 TCP로 중계하는 프로그램이 반드시 필요합니다.
+GoAhead CGI로 중계 프로그램을 붙이는 방법도 있지만 펌웨어의 CGI 설정에
+의존합니다. bandweb는 그 중계와 PWA 서빙을 한 바이너리로 처리하고,
+기존 GoAhead 관리 페이지(80번)는 건드리지 않습니다.
+
+아래 1~3단계는 PC에서 bridge.js를 쓰는 방법입니다. 라우터에 bandweb를
+올릴 수 없을 때의 대안으로 보세요.
+
+## 1. 준비물 (PC bridge 방식)
 
 | 준비물 | 용도 | 확인 방법 |
 |---|---|---|

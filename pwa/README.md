@@ -8,14 +8,30 @@
 - 가운데: 밴드 버튼 선택 → 적용, 복구·모뎀 제어 버튼
 - 아래: 터미널 — 보낸 명령(`>`)과 라우터 응답(`<`) 원문 그대로, 응답은 `OK`/`ERR …` 줄로 종료
 
-## 왜 bridge.js가 필요한가
+## 왜 중계 프로그램이 필요한가
 
-브라우저 JavaScript는 raw TCP 소켓을 열 수 없습니다. 그래서 의존성 없는
-Node.js 브리지(`bridge.js`)가 PWA 파일을 서빙하면서
-**WebSocket ↔ 라우터 TCP 8899**를 중계합니다. 명령은 bandctl 규격
-allowlist(`GET`, `STATUS`, `SET LTE …`, `RESET`, `SEARCH`, `MODEM …` 등)만 통과합니다.
+브라우저 JavaScript는 raw TCP 소켓을 열 수 없습니다. 그래서
+**WebSocket ↔ 라우터 TCP 8899**를 중계하는 프로그램이 필요합니다.
+라우터의 GoAhead에 정적 파일만 올려서는 동작하지 않습니다.
+명령은 bandctl 규격 allowlist(`GET`, `STATUS`, `SET LTE …`, `RESET`,
+`SEARCH`, `MODEM …` 등)만 통과합니다.
 
-## 실행
+## 실행 방법 A — 라우터에서 직접 (PC 불필요, 권장)
+
+전용 웹서버 `bandweb`(PWA 내장 단일 바이너리)를 라우터에서 실행합니다.
+
+```sh
+adb push bandctl-arm /tmp/bandctl
+adb push bandweb-arm /tmp/bandweb
+adb shell chmod +x /tmp/bandctl /tmp/bandweb
+adb shell "/tmp/bandctl serve --port 8899 > /tmp/bandctl.log 2>&1 &"
+adb shell "/tmp/bandweb --port 8080 > /tmp/bandweb.log 2>&1 &"
+# 폰/PC 브라우저: http://<라우터IP>:8080/ → 연결하기
+```
+
+자세한 단계와 문제 해결은 [USAGE.md](USAGE.md)를 보세요.
+
+## 실행 방법 B — PC에서 bridge.js
 
 1. 라우터에서 bandctl 서버 실행:
 

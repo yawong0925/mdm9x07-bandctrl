@@ -63,15 +63,33 @@ fine for an RF test bench, not for production.
 
 `pwa/` contains a Progressive Web App (한국어/English/中文/日本語) that controls
 the modem with buttons only: plain-language status cards on top, raw terminal
-(sent/received lines) at the bottom. Browsers cannot open raw TCP, so the
-dependency-free Node bridge relays WebSocket ↔ TCP 8899 and serves the page:
+(sent/received lines) at the bottom. Browsers cannot open raw TCP, so something
+must relay WebSocket ↔ TCP 8899. Two options:
+
+**On the router (no PC needed, recommended)** — `bandweb` is a dedicated
+single-binary web server with the PWA embedded; it serves the page and relays
+to bandctl on localhost:
+
+```sh
+adb push bandctl-arm /tmp/bandctl
+adb push bandweb-arm /tmp/bandweb
+adb shell chmod +x /tmp/bandctl /tmp/bandweb
+adb shell "/tmp/bandctl serve --port 8899 > /tmp/bandctl.log 2>&1 &"
+adb shell "/tmp/bandweb --port 8080 > /tmp/bandweb.log 2>&1 &"
+# browser on the LAN: http://<router-ip>:8080/
+```
+
+Dropping the static files on the stock GoAhead server alone is not enough
+(no TCP relay); bandweb leaves the stock UI on port 80 untouched.
+
+**On a PC** — the dependency-free Node bridge serves the page and relays:
 
 ```sh
 node pwa/bridge.js                 # http://127.0.0.1:8898
 node pwa/bridge.js --listen 0.0.0.0  # also reachable from phone/tablet on LAN
 ```
 
-See `pwa/README.md` for details and security notes.
+See `pwa/USAGE.md` for the full step-by-step guide and security notes.
 
 ## How it works
 
