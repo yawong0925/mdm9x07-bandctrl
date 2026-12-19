@@ -1,0 +1,1 @@
+{"background_color":"#0b1220","description":"MDM9x07 라우터 LTE 밴드 선택·제어 (bandctl TCP 8899, 버튼 전용)","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"ko","name":"MDM9x07 밴드 컨트롤","scope":".","short_name":"밴드 컨트롤","start_url":".","theme_color":"#0b1220"}

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>MDM9x07 밴드 컨트롤</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="icon.svg" alt="" width="34" height="34">
+    <div>
+      <h1 data-i18n="title">MDM9x07 밴드 컨트롤</h1>
+      <p data-i18n="subtitle">bandctl TCP 8899 · 버튼 전용</p>
+    </div>
+  </div>
+  <div class="head-right">
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" data-lang="ko">한국어</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="zh">中文</button>
+      <button type="button" data-lang="ja">日本語</button>
+    </div>
+    <div id="connBadge" class="badge off"><span class="dot"></span><span id="connBadgeText">연결 안 됨</span></div>
+  </div>
+</header>
+
+<main>
+  <section class="card" aria-label="connect">
+    <h2 data-i18n="connectTitle">라우터 연결</h2>
+    <div class="conn-grid">
+      <label><span data-i18n="routerIp">라우터 IP</span>
+        <input id="host" inputmode="decimal" autocomplete="off" placeholder="192.168.1.1" value="192.168.1.1">
+      </label>
+      <label><span data-i18n="tcpPort">TCP 포트</span>
+        <input id="port" inputmode="numeric" autocomplete="off" value="8899">
+      </label>
+      <label><span data-i18n="tokenLabel">토큰 (설정한 경우만)</span>
+        <input id="token" type="password" autocomplete="off" data-i18n-ph="tokenPh" placeholder="없으면 비워 두세요">
+      </label>
+    </div>
+    <div class="row">
+      <button id="btnConnect" class="primary big" type="button" data-i18n="connect">연결하기</button>
+      <button id="btnDisconnect" class="ghost big" type="button" disabled data-i18n="disconnect">연결 끊기</button>
+      <button id="btnInstall" class="ghost big" type="button" hidden data-i18n="install">앱으로 설치</button>
+    </div>
+    <p class="hint" data-i18n-html="connectHint"></p>
+  </section>
+
+  <section class="card" aria-label="status">
+    <div class="card-head">
+      <h2 data-i18n="statusTitle">지금 상태</h2>
+      <span id="updatedAt" class="muted"></span>
+    </div>
+    <div id="summary" class="summary idle"></div>
+    <div class="stat-grid">
+      <div class="stat"><span class="stat-label" data-i18n="stReg">망 등록</span><strong id="stReg">—</strong></div>
+      <div class="stat"><span class="stat-label" data-i18n="stRf">접속 중인 밴드</span><strong id="stRf">—</strong></div>
+      <div class="stat"><span class="stat-label" data-i18n="stPref">허용된 LTE 밴드</span><strong id="stPref">—</strong></div>
+      <div class="stat"><span class="stat-label" data-i18n="stPlmn">통신사 (PLMN)</span><strong id="stPlmn">—</strong></div>
+      <div class="stat"><span class="stat-label" data-i18n="stMode">모뎀 전원 상태</span><strong id="stMode">—</strong></div>
+      <div class="stat"><span class="stat-label" data-i18n="stLast">마지막 명령 결과</span><strong id="stLast">—</strong></div>
+    </div>
+    <div class="row wrap">
+      <button class="cmd" data-cmd="STATUS" type="button" disabled data-i18n="btnStatus">상태 새로고침</button>
+      <button class="cmd" data-cmd="GET" type="button" disabled data-i18n="btnGet">밴드 설정 읽기</button>
+      <button class="cmd" data-cmd="SEARCH" type="button" disabled data-i18n="btnSearch">망 다시 찾기</button>
+      <button class="cmd" data-cmd="HELP" type="button" disabled data-i18n="btnHelp">도움말</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="bands">
+    <div class="card-head">
+      <h2 data-i18n="bandTitle">LTE 밴드 고르기</h2>
+      <span id="selCount" class="muted"></span>
+    </div>
+    <p class="hint" data-i18n="bandHint"></p>
+    <div id="bandGrid" class="band-grid" role="group" aria-label="LTE bands"></div>
+    <div class="row wrap">
+      <button id="btnSelCurrent" class="ghost" type="button" data-i18n="selCurrent">현재 설정대로 선택</button>
+      <button id="btnSelClear" class="ghost" type="button" data-i18n="selClear">선택 모두 지우기</button>
+    </div>
+    <div class="toggles">
+      <button id="tglPermanent" class="toggle" type="button" aria-pressed="false">
+        <span class="toggle-title" data-i18n="tglPerm">재부팅 후에도 유지</span>
+        <span class="toggle-desc" data-i18n="tglPermDesc"></span>
+      </button>
+      <button id="tglNosearch" class="toggle" type="button" aria-pressed="false">
+        <span class="toggle-title" data-i18n="tglNosearch">적용 후 망 재검색 생략</span>
+        <span class="toggle-desc" data-i18n="tglNosearchDesc"></span>
+      </button>
+    </div>
+    <button id="btnApply" class="primary big full" type="button" disabled data-i18n="apply">선택한 밴드만 쓰도록 적용</button>
+    <p id="applyPreview" class="preview muted"></p>
+  </section>
+
+  <section class="card" aria-label="recovery">
+    <h2 data-i18n="recoveryTitle">복구 · 모뎀 제어</h2>
+    <div class="row wrap">
+      <button class="cmd warn" data-cmd="RESET" data-confirm-key="confirmReset" type="button" disabled data-i18n="btnReset">원래 설정으로 복구</button>
+      <button class="cmd warn" data-cmd="RESET ALL" data-confirm-key="confirmResetAll" type="button" disabled data-i18n="btnResetAll">전 밴드·전 방식 허용</button>
+      <button class="cmd" data-cmd="MODEM ONLINE" type="button" disabled data-i18n="btnOnline">모뎀 켜기 (RF ON)</button>
+      <button class="cmd warn" data-cmd="MODEM LOWPOWER" data-confirm-key="confirmLowpower" type="button" disabled data-i18n="btnLowpower">모뎀 끄기 (RF OFF)</button>
+      <button class="cmd danger" data-cmd="MODEM RESET" data-confirm-key="confirmModemReset" type="button" disabled data-i18n="btnModemReset">모뎀 재시작</button>
+    </div>
+    <p class="hint" data-i18n-html="recoveryHint"></p>
+  </section>
+
+  <section class="card terminal-card" aria-label="terminal">
+    <div class="card-head">
+      <h2><span data-i18n="termTitle">터미널</span> <span class="muted" data-i18n="termRaw">(원문 그대로)</span></h2>
+      <div class="row">
+        <button id="btnCopyTerm" class="ghost small" type="button" data-i18n="copy">복사</button>
+        <button id="btnClearTerm" class="ghost small" type="button" data-i18n="clear">지우기</button>
+      </div>
+    </div>
+    <pre id="terminal" aria-live="polite"></pre>
+    <p class="hint" data-i18n-html="termHint"></p>
+  </section>
+</main>
+
+<footer class="muted" data-i18n="footer"></footer>
+<script src="app.js"></script>
+</body>
+</html>

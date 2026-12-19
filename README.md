@@ -59,6 +59,20 @@ Optional auth: `bandctl serve --token <secret>` requires clients to send
 `AUTH <secret>` first. Without it, anyone on the LAN can control the modem —
 fine for an RF test bench, not for production.
 
+## PWA (button-only web UI)
+
+`pwa/` contains a Progressive Web App (한국어/English/中文/日本語) that controls
+the modem with buttons only: plain-language status cards on top, raw terminal
+(sent/received lines) at the bottom. Browsers cannot open raw TCP, so the
+dependency-free Node bridge relays WebSocket ↔ TCP 8899 and serves the page:
+
+```sh
+node pwa/bridge.js                 # http://127.0.0.1:8898
+node pwa/bridge.js --listen 0.0.0.0  # also reachable from phone/tablet on LAN
+```
+
+See `pwa/README.md` for details and security notes.
+
 ## How it works
 
 - QMI transport: QMUX framing directly on the control device; CTL Allocate
